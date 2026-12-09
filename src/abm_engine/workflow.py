@@ -100,11 +100,14 @@ def missing_brief_fields(brief: dict) -> list[str]:
     missing: list[str] = []
     for field in REQUIRED_BRIEF_FIELDS:
         value = brief.get(field)
-        if isinstance(value, str) and value.strip():
-            continue
-        if isinstance(value, list) and any(str(item).strip() for item in value):
-            continue
-        missing.append(field)
+        if field == "proof_points":
+            present = isinstance(value, list) and bool(value) and all(
+                isinstance(point, str) and point.strip() for point in value
+            )
+        else:
+            present = isinstance(value, str) and bool(value.strip())
+        if not present:
+            missing.append(field)
     return missing
 
 
@@ -204,6 +207,12 @@ def run_account(
     output_dir: Path,
     limit: int = 8,
 ) -> WorkflowResult:
+    checkout = Path(__file__).resolve().parents[2]
+    output_dir = output_dir.resolve()
+    if (checkout / "pyproject.toml").is_file() and (checkout == output_dir or checkout in output_dir.parents):
+        raise ValueError("create account workspaces outside this public repository")
+    if output_dir.exists() and (not output_dir.is_dir() or any(output_dir.iterdir())):
+        raise ValueError("account output must be a new or empty directory. Resume the existing evidence file or choose another path.")
     output_dir.mkdir(parents=True, exist_ok=True)
     missing = missing_brief_fields(brief)
     status = "needs_input" if missing else "needs_research"
@@ -257,8 +266,11 @@ def run_account(
 def _valid_https_url(value: object) -> bool:
     if not isinstance(value, str):
         return False
-    parsed = urlparse(value)
-    return parsed.scheme == "https" and bool(parsed.netloc)
+    try:
+        parsed = urlparse(value)
+        return parsed.scheme == "https" and bool(parsed.hostname) and parsed.username is None and parsed.password is None
+    except ValueError:
+        return False
 
 
 def validate_evidence(payload: dict, library: SignalLibrary) -> list[str]:
@@ -266,21 +278,55 @@ def validate_evidence(payload: dict, library: SignalLibrary) -> list[str]:
     items = payload.get("items")
     if not isinstance(items, list) or not items:
         return ["Evidence record must contain at least one item."]
-    known = {signal.key: signal for signal in library.signals}
+    known = {signal.scoped_key: signal for signal in library.signals}
+    unscoped = {}
+    ambiguous = set()
+    for signal in library.signals:
+        if signal.key in unscoped:
+            ambiguous.add(signal.key)
+        unscoped[signal.key] = signal
+    known.update({key: signal for key, signal in unscoped.items() if key not in ambiguous})
+    seen = set()
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict):
             errors.append(f"Item {index} must be an object.")
             continue
         key = str(item.get("signal_key", "")).strip()
-        if key not in known:
+        if key in ambiguous:
+            errors.append(f"Item {index} uses ambiguous signal key {key}; use the scoped key.")
+        elif key not in known:
             errors.append(f"Item {index} uses a signal outside the selected pack: {key or '<blank>'}.")
-        for field in ("observation", "source_date", "accessed_at", "confidence_rationale", "reviewer"):
-            if not str(item.get(field, "")).strip():
+        for field in ("observation", "confidence_rationale", "reviewer"):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
                 errors.append(f"Item {index} is missing {field}.")
+        parsed_dates = {}
+        for field in ("source_date", "accessed_at"):
+            value = item.get(field)
+            try:
+                if not isinstance(value, str):
+                    raise ValueError
+                parsed = date.fromisoformat(value)
+                if parsed.isoformat() != value:
+                    raise ValueError
+                parsed_dates[field] = parsed
+            except ValueError:
+                errors.append(f"Item {index} {field} must be a real date in YYYY-MM-DD format.")
+        if len(parsed_dates) == 2 and parsed_dates["source_date"] > parsed_dates["accessed_at"]:
+            errors.append(f"Item {index} source_date cannot follow accessed_at.")
         if not _valid_https_url(item.get("source_url")):
             errors.append(f"Item {index} must contain a valid HTTPS source_url.")
+        signal = known.get(key)
+        fingerprint = (
+            signal.scoped_key if signal else key,
+            str(item.get("source_url", "")).strip(),
+            " ".join(str(item.get("observation", "")).casefold().split()),
+        )
+        if fingerprint in seen:
+            errors.append(f"Item {index} duplicates a signal, source, and observation already recorded.")
+        seen.add(fingerprint)
         confidence = item.get("confidence")
-        if not isinstance(confidence, (int, float)) or not 0 <= float(confidence) <= 1:
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= float(confidence) <= 1:
             errors.append(f"Item {index} confidence must be between 0 and 1.")
         approval = str(item.get("approval_status", "")).strip()
         if approval not in APPROVAL_STATES:
@@ -292,10 +338,10 @@ def score_evidence_payload(payload: dict, library: SignalLibrary) -> dict:
     errors = validate_evidence(payload, library)
     if errors:
         raise ValueError("\n".join(errors))
-    known = {signal.key: signal for signal in library.signals}
+    known = {key: signal for signal in library.signals for key in (signal.key, signal.scoped_key)}
     contributions = []
     for item in payload["items"]:
-        signal = known[item["signal_key"]]
+        signal = known[str(item["signal_key"]).strip()]
         approved = item["approval_status"] == "approved"
         score = round((signal.weight or 0.0) * float(item["confidence"]), 3) if approved else 0.0
         contributions.append({"signal_key": signal.key, "approved": approved, "score": score})
@@ -317,7 +363,7 @@ def build_message_brief(*, brief: dict, evidence: dict, library: SignalLibrary) 
     approved = [item for item in evidence["items"] if item["approval_status"] == "approved"]
     if not approved:
         raise ValueError("message brief requires at least one approved evidence item")
-    known = {signal.key: signal for signal in library.signals}
+    known = {key: signal for signal in library.signals for key in (signal.key, signal.scoped_key)}
     lines = [
         "---",
         "type: message-brief",
@@ -356,12 +402,12 @@ def build_message_brief(*, brief: dict, evidence: dict, library: SignalLibrary) 
         lines.append(f"| {observation} | {item['source_url']} | {item['confidence']} | {item['reviewer']} |")
     lines.extend(["", "## Evidence boundaries", ""])
     for item in approved:
-        signal = known[item["signal_key"]]
+        signal = known[str(item["signal_key"]).strip()]
         lines.append(f"- `{signal.key}`: {signal.prohibited_inference}")
     for claim in brief.get("prohibited_claims", []):
         if str(claim).strip():
             lines.append(f"- {claim}")
-    labels = [known[item["signal_key"]].label for item in approved]
+    labels = [known[str(item["signal_key"]).strip()].label for item in approved]
     lines.extend([
         "",
         "## Account hypothesis",

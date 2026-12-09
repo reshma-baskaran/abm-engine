@@ -1,0 +1,18 @@
+{
+  "account": "Example Operator",
+  "research_date": "2026-01-09",
+  "signal_pack": "industry-agnostic-v1",
+  "items": [
+    {
+      "signal_key": "geographic_expansion",
+      "observation": "In this synthetic exercise, Example Operator announces a second service region.",
+      "source_url": "https://example.com/synthetic/service-expansion",
+      "source_date": "2026-01-02",
+      "accessed_at": "2026-01-09",
+      "confidence": 0.8,
+      "confidence_rationale": "Mock first-party announcement for an offline exercise.",
+      "reviewer": "Example reviewer",
+      "approval_status": "approved"
+    }
+  ]
+}

@@ -14,7 +14,8 @@ dependencies = []
 abm-engine = "abm_engine.cli:main"
 
 [tool.setuptools]
-package-dir = {"" = "src"}
+package-dir = {"" = "src", "abm_engine.data" = "data"}
+packages = ["abm_engine", "abm_engine.data"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools.package-data]
+"abm_engine.data" = ["*.json", "*.md"]

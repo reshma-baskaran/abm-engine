@@ -101,10 +101,39 @@ class WorkflowTests(unittest.TestCase):
             "confidence_rationale": "First-party announcement.",
             "reviewer": "Reviewer",
         }
-        payload = {"account": "Example", "items": [{**base, "approval_status": "pending"}, {**base, "approval_status": "approved"}]}
+        payload = {"account": "Example", "items": [
+            {**base, "approval_status": "pending", "source_url": "https://example.com/unreviewed"},
+            {**base, "approval_status": "approved"},
+        ]}
         result = score_evidence_payload(payload, self.library)
         self.assertEqual(0.6, result["score"])
         self.assertFalse(result["contributions"][0]["approved"])
+
+    def test_invalid_dates_and_duplicate_observations_are_rejected(self):
+        item = {
+            "signal_key": "public_product_launch",
+            "observation": "Synthetic launch announcement.",
+            "source_url": "https://example.com/launch",
+            "source_date": "2026-02-30",
+            "accessed_at": "2026-03-01",
+            "confidence": 0.8,
+            "confidence_rationale": "Synthetic example.",
+            "reviewer": "Example reviewer",
+            "approval_status": "approved",
+        }
+        errors = validate_evidence({"items": [item, item.copy()]}, self.library)
+        self.assertTrue(any("real date" in error for error in errors))
+        self.assertTrue(any("duplicates" in error for error in errors))
+
+    def test_account_rerun_preserves_existing_evidence(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            evidence = out / "evidence.json"
+            evidence.write_text("reviewed evidence", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "new or empty"):
+                run_account(library=self.library, brief={}, company_name="Example",
+                            domain="example.com", industry="Services", output_dir=out)
+            self.assertEqual("reviewed evidence", evidence.read_text(encoding="utf-8"))
 
     def test_message_brief_requires_approved_evidence_and_complete_campaign(self):
         campaign = {

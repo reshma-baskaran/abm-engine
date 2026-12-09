@@ -1,0 +1,15 @@
+{
+  "seller_identity": "Example Systems",
+  "offer": "Documented service onboarding review",
+  "buyer_role": "Operations lead",
+  "campaign_objective": "Compare onboarding workflows",
+  "desired_action": "Schedule a short process review",
+  "operating_problem": "A service expansion may increase coordination work.",
+  "consequence": "Manual handoffs could delay first service.",
+  "proof_points": [
+    "Synthetic example only: a checklist documents intake, ownership and escalations."
+  ],
+  "prohibited_claims": [
+    "Do not claim the account has delays or budget."
+  ]
+}

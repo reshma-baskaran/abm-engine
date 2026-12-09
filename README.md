@@ -75,7 +75,8 @@ source-backed observation still needs a human review before it informs outbound.
 
 ## Quick start
 
-See [QUICKSTART.md](QUICKSTART.md) for the full setup. The short version:
+Start with the [synthetic walkthrough in the quickstart](QUICKSTART.md#try-the-synthetic-example-first).
+It runs without credentials and produces a reviewable brief. To install the CLI:
 
 ```bash
 python3 -m venv .venv
@@ -83,15 +84,8 @@ source .venv/bin/activate
 python -m pip install -e .
 
 abm-engine stats
-abm-engine search "AI initiative" --limit 5
-abm-engine render public_product_launch --company-name "Attio" --company-domain attio.com
-
-abm-engine account-run \
-  --brief templates/campaign-brief.json \
-  --company-name "Attio" \
-  --company-domain attio.com \
-  --industry "B2B SaaS CRM" \
-  --out /path/outside/the/repository/attio
+abm-engine search "public partnership" --limit 5
+abm-engine render public_product_launch --company-name "Example Operator" --company-domain example.com
 ```
 
 Run the tests:

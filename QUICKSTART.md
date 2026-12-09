@@ -5,7 +5,37 @@ buying-signal hypotheses, render research queries, record sourced observations,
 and prepare a reviewable message brief. It does not enrich contacts, send
 campaigns, or connect to a vendor account.
 
+## Try the synthetic example first
+
+From the repository root, run these commands with Python 3.9 or later.
+This offline exercise uses fictional, pre-reviewed evidence and a reserved domain.
+A real run requires you to verify the source, date, and reviewer.
+
+```bash
+demo_dir=$(mktemp -d)
+PYTHONPATH=src python3 -m abm_engine.cli account-run \
+  --brief examples/campaign-brief.json --company-name "Example Operator" \
+  --company-domain example.com --industry "Services" --out "$demo_dir/account"
+cp examples/evidence-record.json "$demo_dir/account/evidence.json"
+PYTHONPATH=src python3 -m abm_engine.cli evidence-validate "$demo_dir/account/evidence.json"
+PYTHONPATH=src python3 -m abm_engine.cli brief-build \
+  --brief "$demo_dir/account/campaign-brief.json" --evidence "$demo_dir/account/evidence.json" \
+  --out "$demo_dir/account/message-brief.md"
+```
+
+Expect `needs_research` after intake and a message brief for human review at
+the end. Workspaces are single-initialization. To resume, edit the existing
+evidence and rebuild the brief. Create a separate path for a different
+campaign. Leave the default portable pack selected when changing sectors.
+The optional legacy pack contains sector- and offer-specific hypotheses and
+mixed historical weights. Its output is unsuitable for comparing accounts
+across sectors.
+
 ## 1. Clone and install
+
+To contribute your own changes, choose **Fork** on GitHub and clone your fork.
+The upstream clone below is enough to run the examples as-is. Keep populated
+workspaces outside either checkout.
 
 ```bash
 git clone https://github.com/reshma-baskaran/abm-engine.git

@@ -8,8 +8,12 @@ from .library import SignalLibrary
 from .workflow import build_message_brief, load_json, run_account, score_evidence_payload, validate_evidence
 
 
-DEFAULT_LIBRARY = Path(__file__).resolve().parents[2] / "data" / "signal-library.md"
-PORTABLE_LIBRARY = Path(__file__).resolve().parents[2] / "data" / "industry-agnostic-signals.json"
+PACKAGE_DIR = Path(__file__).resolve().parent
+DATA_DIR = PACKAGE_DIR / "data"
+if not DATA_DIR.is_dir():
+    DATA_DIR = PACKAGE_DIR.parents[1] / "data"
+DEFAULT_LIBRARY = DATA_DIR / "signal-library.md"
+PORTABLE_LIBRARY = DATA_DIR / "industry-agnostic-signals.json"
 
 
 def load_library(pack: str, override: Path | None) -> SignalLibrary:
@@ -75,15 +79,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "account-run":
-        result = run_account(
-            library=library,
-            brief=load_json(args.brief),
-            company_name=args.company_name,
-            domain=args.company_domain,
-            industry=args.industry,
-            output_dir=args.out,
-            limit=args.limit,
-        )
+        try:
+            result = run_account(
+                library=library,
+                brief=load_json(args.brief),
+                company_name=args.company_name,
+                domain=args.company_domain,
+                industry=args.industry,
+                output_dir=args.out,
+                limit=args.limit,
+            )
+        except ValueError as error:
+            print(f"ERROR: {error}")
+            return 1
         print(json.dumps(result.to_dict(), indent=2))
         return 2 if result.status == "needs_input" else 0
 

@@ -1,6 +1,6 @@
 # ABM Engine Outreach — Deterministic Signal Library
 
-**Use case:** ABM signal scoring for ABM Engine professional services (voice agents, conversational AI, contact-center automation, agentic workflows, AI-led CX automation).
+**Archive scope:** Historical retail and financial-services research hypotheses for a conversational AI and customer-operations sales motion. The portable pack is the default for a new seller, industry, or buyer. Validate the provenance and applicability of a legacy definition before reuse.
 
 **Scope:** All signals consolidated from sub-industry research and reclassified as **deterministic** for the outreach tool. Organized by industry → sub-industry → category.
 
