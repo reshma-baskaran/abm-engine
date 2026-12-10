@@ -9,6 +9,9 @@ signals, a reviewable account score, and grounded message inputs.
 The repository is designed to run locally from a fork. It is a research layer,
 not a hosted enrichment or campaign platform.
 
+Start with the [Signals Library](SIGNALS-LIBRARY.md) for the field guide, a worked
+example, and instructions for using it with a research agent.
+
 ## From brief to defensible message inputs
 
 | You provide | The engine produces |
