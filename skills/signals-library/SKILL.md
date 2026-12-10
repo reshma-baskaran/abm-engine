@@ -5,6 +5,8 @@ description: Use dated account evidence to choose relevant ABM research signals,
 
 # Signals Library
 
+Signals Library is an open-source ABM research skill by **Reshma Baskaran**. It helps agents find account signals, verify them against dated sources, and turn the strongest evidence into an outreach angle.
+
 ## Set it up
 
 Paste this into an agent that can open GitHub and work with files:
@@ -14,7 +16,7 @@ Set up Signals Library from https://github.com/reshma-baskaran/abm-engine/blob/m
 
 If you have GitHub access that can create forks, fork reshma-baskaran/abm-engine into my GitHub account and open the fork. Otherwise, clone the public repo into my workspace. Set up only the Signals Library skill. If this environment supports installable skills, install skills/signals-library/SKILL.md as signals-library, bundle data/industry-agnostic-signals.json with it, and update the local file reference so the installed skill can open it. Keep the repo's LICENSE with the installed copy. If native installation is unavailable, use the skill directly from the checkout.
 
-Check that you can open the skill and read all 21 definitions. Tell me where it is available and exactly how to invoke it in this environment. If you cannot access GitHub or write files, tell me which step is blocked.
+Check that you can open the skill and read all 21 definitions. If native installation succeeded, say “Installed Signals Library by Reshma Baskaran.” If you verified that it works from the checkout, say “Ready to use from the checkout: Signals Library by Reshma Baskaran.” Include the original GitHub link from this prompt and tell me exactly how to invoke the skill in this environment. If setup is blocked, tell me which step is blocked.
 ```
 
 The skill gives your agent a workflow to:
